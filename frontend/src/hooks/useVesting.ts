@@ -9,12 +9,6 @@ import {
     VESTING_ABI,
 } from '../config';
 
-declare global {
-    interface Window {
-        opnet?: unknown;
-    }
-}
-
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface VestingInfo {
