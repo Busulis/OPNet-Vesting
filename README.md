@@ -1,69 +1,141 @@
-# OP_NET Starter Template - Vesting Contract
+# OPNet Vesting
 
-A simple contract to serve as a template repo for writing and testing OP_NET contracts 🚀
+Token vesting smart contract on Bitcoin L1 via OPNet, with a React frontend for claiming vested tokens.
 
-## Code Structure
+## Overview
+
+- **Smart Contract** (AssemblyScript/WASM) — linear token vesting with beneficiary, deadline block, and claim function
+- **Frontend** (React + Vite + TypeScript) — connect OPWallet, view vesting progress, claim unlocked tokens
+- **Deployment scripts** — deploy and initialise the contract on OPNet testnet/mainnet
+
+## Project Structure
 
 ```
-- __test__
-   - unit              // unit tests
-      - contracts      // contract interfaces
-      - tests          // test files
-   - integration       // integration tests
-      - interfaces     // contract interfaces and ABIs
-- src
-   - vesting           // each contract has a separate folder for the Makefile build process
-- build                // compiled contract bytecode
-- lib
-   - bytecode          // bytecode of contracts we depend on, but don't own
+├── src/vesting/          # Smart contract source (AssemblyScript)
+├── build/                # Compiled .wasm bytecode
+├── abis/                 # Generated contract ABI
+├── scripts/
+│   ├── deploy.ts         # Deploy contract to OPNet
+│   └── initialise.ts     # Initialise vesting parameters
+├── frontend/             # React dApp
+│   ├── src/
+│   │   ├── App.tsx       # Main UI component
+│   │   ├── config.ts     # Contract addresses, ABI, network config
+│   │   └── hooks/
+│   │       └── useVesting.ts  # Vesting contract interaction hook
+│   └── ...
+├── __test__/             # Unit and integration tests
+├── lib/bytecode/         # External contract bytecode dependencies
+└── Makefile              # Build/test commands
 ```
 
-## Compiling, Testing, Deploying
+## Prerequisites
 
-I've provided a `Makefile` which bundles all the common commands into one convenient file, instead of crowding the `package.json` scripts and `asconfig.json` targets as OP_NET projects currently do.  
-To see available commands, run `make help`.
+- Node.js 25+
+- [OPWallet](https://opnet.org) browser extension (for frontend)
+- Make (for contract compilation)
+
+## Smart Contract
+
+### Compile
 
 ```bash
-$ make help
-=== OP_NET Makefile Command Overview ===
-make                             runs make compile
-make compile                     compiles contracts, installs dependencies
-make clean                       deletes build artifacts and node_modules
-make test                        runs unit tests, compiling contracts if necessary
-make test-only name=<file name>  runs only the given test file.
-make interact                    runs the integration test file to interact with contracts on regtest.
-make help                        prints this message
-make check_node_modules          run implicitly by other commands
+make compile
 ```
 
-Most of the commands depend on each other for a smooth developer experience. For example, running `make test` on a fresh clone of this repository will run `make check_node_modules` to install dependencies, then run `make compile` to compile contracts and finally run tests when everything is in order.
-I recommend sticking to this approach to begin with, as it simplifies the overhead of the many different layers of OP_NET contracts that you have to deal with due to the lack of a one stop shop tool like foundry.
+This installs dependencies and compiles `src/vesting/` to `build/vesting.wasm`.
 
-### Notes on automatisation when using the provided Makefile
+### Test
 
-The makefile automatically detects contract files and test files based on certain heuristics that you'll have to follow in order for it to work.
+```bash
+make test
+```
 
-#### Contract Heuristics
+Run a specific test:
 
-1. A Contract is defined as an index.ts file which contains the string `Blockchain.contract`
-2. A Contract is compiled to a wasm file based on the name of the directory in which the contract's index.ts file is located
-   i.e. `src/vesting/index.ts` gets compiled to `build/vesting.wasm`
+```bash
+make test-only name=vesting
+```
 
-#### Test Heuristics
+### Deploy
 
-1. A test file is any file in the test directory, defined as `__test__/unit/tests`
-2. When running tests using `make test-only` the file name you provide is expanded as follows: `__test/unit/tests/<name>.ts`, for example: `make test-only name=vesting` runs the test file `__test__/unit/tests/vesting.ts`
-   If you need to define fixtures or non-test files in the tests directory, simply create a subdirectory, for example: `__test__/unit/tests/fixtures`
+1. Copy `.env.template` to `.env` and set your wallet mnemonic
+2. Deploy:
 
-### Unit Tests
+```bash
+npx tsx scripts/deploy.ts
+```
 
-I've provided some simple tests that verify the functionality of the vesting contract, as well as a sample of how fuzz testing can be implemented in OP_NET at the moment.
+3. Update `VESTING_CONTRACT_ADDRESS` in `.env` with the output address
+4. Initialise:
 
-### Deploying contracts
+```bash
+npx tsx scripts/initialise.ts
+```
 
-Currently, the simplest way to deploy contracts is using OP_Wallet, instructions can be found in OP_NET official documentation, though it's just a simple drag and drop.
+Use `--skip-approve` if the token allowance was already set.
 
-### Integration testing
+## Frontend
 
-The integration testing provided in this repo is to be considered a bare minimum setup. It provides a simple file with some example code that can be used to interact with a deployed contract.
-You will need to set some environment variables according to `.env.template`.
+### Setup
+
+```bash
+cd frontend
+npm install
+```
+
+### Development
+
+```bash
+npm run dev
+```
+
+Opens at `http://localhost:5173`.
+
+### Build for Production
+
+```bash
+npm run build
+```
+
+Output goes to `frontend/dist/`.
+
+### Deploy to Vercel
+
+1. Set **Root Directory** to `frontend` in Vercel project settings
+2. Build command: `npm run build`
+3. Output directory: `dist`
+4. Framework preset: Vite
+
+No environment variables are needed — contract addresses are hardcoded in `frontend/src/config.ts`.
+
+## Frontend Features
+
+- Connect/disconnect OPWallet
+- Vesting progress bar with current block
+- Stats: total vested, remaining, available to claim, deadline block
+- Claim button — simulates then sends transaction via OPWallet
+- Vesting details: beneficiary, token address, start/end blocks
+- Auto-refresh every 30 seconds
+- Dark theme with orange accents
+
+## Contract Addresses (Testnet)
+
+| Contract | Address |
+|----------|---------|
+| Vesting  | `0x1543017a34c927d4569576e75aeae957671d56dc493823afb490a70d3e425419` |
+| Token    | `0xb09fdb76cbad890bae3df8c16ebe545fc901fc423d0ca5dbee0efeaeb9586de4` |
+
+## Tech Stack
+
+| Layer    | Technology |
+|----------|-----------|
+| Contract | AssemblyScript, `@btc-vision/btc-runtime` |
+| Frontend | React 19, Vite 7, TypeScript |
+| Wallet   | `@btc-vision/walletconnect` (OPWallet) |
+| SDK      | `opnet`, `@btc-vision/transaction` |
+| Network  | Bitcoin L1 via OPNet |
+
+## License
+
+MIT

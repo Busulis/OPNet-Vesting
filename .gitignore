@@ -146,4 +146,6 @@ yarn.lock
 .vscode/*
 
 **/.DS_Store
-abis/*
+
+# Claude Code
+.claude/
